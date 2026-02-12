@@ -1,0 +1,407 @@
+---
+title: "Sem Bus Interno"
+author: "Paula"
+date: '2024-05-30'
+output: word_document
+---
+
+```{r}
+library(readxl)
+library(mice)
+library(GPArotation)
+library(psych)
+```
+
+## Carga de base y recorte de variables
+Se cargo la base y se quitaron a las personas que no tulizan el servicio de bus y las columnas de "marca temporal", "razones por las que no usa el bus", "Comentarios del servicio" y "Quien aplico la encuesta"
+Ya no hace falta correr este chunck
+```{r} 
+nousan=which(Encuesta_sobre_el_servicio_del_bus_interno_de_la_UCR_respuestas_Respuestas_de_formulario_1$`(0) ¿Con cuánta frecuencia utiliza el servicio del bus interno de la Universidad de Costa Rica?`=="Nunca lo he utilizado o no lo he usado recientemente")
+base=Encuesta_sobre_el_servicio_del_bus_interno_de_la_UCR_respuestas_Respuestas_de_formulario_1[-nousan,-c(1,3,29,30)]
+names(base)=c("Frecuencia_uso","Cumple_horarios","Frecuencia_adecuada","Capacidad_suficiente","Paradas_bien_distribuidas","Paradas_suficientes","Accesible","Seguridad_bus","Seguridad_paradas","Limpieza_bus","Diseño_paradas","Atencion_personal","Evento_bus","Evento_paradas","Caracteristicas_paradas","Satisfaccion_servicio","Informacion","Comprension_funcionamiento","Informacion_necesidad","Aplicaciones_uso","Como_informarse","Retroalimentacion","Anos_ucr","Finca","Genero","Rol")
+
+```
+Las preguntas son:  
+ [1] "(0) ¿Con cuánta frecuencia utiliza el servicio del bus interno de la Universidad de Costa Rica?"                                 
+ [2] "(B1) En mi experiencia, el servicio del bus interno CUMPLE CON SUS HORARIOS sin retrasos significativos"                               
+ [3] "(B2) La frecuencia de viajes en el horario del servicio de bus interno es ADECUADA para mis necesidades"                                    
+ [4] "(B3) En mi experiencia, el tamaño y la capacidad de carga de personas pasajeras de los autobuses es SUFICIENTE para cubrir la demanda"      
+ [5] "(B4) Considero que la trayectoria de las rutas y las paradas del bus interno dentro del campus están BIEN DISTRIBUIDAS para mis necesidades"
+ [6] "(B10) Considero que las paradas del bus interno SON SUFICIENTES para mis necesidades"                                                       
+ [7] "(B5) Considero que el servicio de bus interno es ACCESIBLE para personas con discapacidad o movilidad reducida"                             
+ [8] "(B6) Siento SEGURIDAD mientras viajo en el bus interno"                                                                                     
+ [9] "(B7) Siento SEGURIDAD mientras espero en cualquiera de las paradas del bus interno"                                                         
+[10] "(B8) En mi experiencia, la limpieza y el mantenimiento de los autobuses son SATISFACTORIOS"                                                 
+[11] "(B9) En mi criterio, el diseño y el estado de las paradas son SATISFACTORIOS"                                                               
+[12] "(B11) En mi experiencia, la calidad de la atención prestada por parte del personal del bus interno es SATISFACTORIA"                        
+[13] "(B12) ¿Ha presenciado o experimentado situaciones de inseguridad, incómodas o peligrosas dentro del autobús?"                               
+[14] "(B13) ¿Ha presenciado o experimentado situaciones de inseguridad, incómodas o peligrosas en alguna de sus paradas?"                         
+[15] "(B14) ¿Cuáles de las siguientes características considera más importantes en una parada del bus?"  (Caracteristicas)                                         
+[16] "(B15) En general, evalúo el servicio de bus interno como SATISFACTORIO" ESTA ES LA Y                                                                     
+[17] "(C1) Considero que la información disponible sobre horarios y rutas del bus interno es SATISFACTORIA"                                       
+[18] "(C2) COMPRENDO adecuadamente el funcionamiento del bus interno"                                                                             
+[19] "(C3) Para utilizarlo, CONSIDERO NECESARIO tener acceso a la información del servicio del bus interno"                                       
+[20] "(C4) ¿Ha utilizado aplicaciones de planificación de viajes en transporte público?"                                                          
+[21] "(C5) ¿Cómo le gustaría informarse acerca del servicio del bus interno?" (Infromarse)                                                                    
+[22] "(C6) ¿Por cuáles medios le gustaría dar retroalimentación sobre el servicio del bus interno?"    (Retroalimentacion)                                           
+[23] "(D1) ¿Por cuántos años ha sido parte de la comunidad universitaria?"                                                                        
+[24] "(D2) ¿Dónde se encuentra su centro de trabajo o estudio dentro del campus universitario Rodrigo Facio?"                                     
+[25] "(D3) Género"                                                                                                                                
+[26] "(D4) ¿Cuál es su rol principal dentro de la universidad?"
+
+
+##Se corre a partir de este chunck
+```{r}
+Caracteristicas <- read_excel("C:base.xlsx", 
+sheet = "Hoja1")
+Asientos_o_bancos=ifelse(Caracteristicas=="Asientos o bancos",1,0)
+Asientos_o_bancos=rowSums(Asientos_o_bancos, na.rm = TRUE)
+
+Iluminacion_adecuada=ifelse(Caracteristicas=="Iluminación adecuada",1,0)
+Iluminacion_adecuada=rowSums(Iluminacion_adecuada, na.rm = TRUE)
+
+Zona_de_espera_limpia=ifelse(Caracteristicas=="Zona de espera limpia y bien mantenida",1,0)
+Zona_de_espera_limpia=rowSums(Zona_de_espera_limpia, na.rm = TRUE)
+
+Basureros_y__depositos_de_material_reciclable=ifelse(Caracteristicas=="Basureros y depósitos de material reciclable",1,0)
+Basureros_y__depositos_de_material_reciclable=rowSums(Basureros_y__depositos_de_material_reciclable, na.rm = TRUE)
+
+Espacio_para_la_libre_circulacion=ifelse(Caracteristicas=="Espacio para la libre circulación de peatones",1,0)
+Espacio_para_la_libre_circulacion=rowSums(Espacio_para_la_libre_circulacion, na.rm = TRUE)
+
+Tomacorrientes_para_conectar_dispositivos_electronicos=ifelse(Caracteristicas=="Tomacorrientes para conectar dispositivos electrónicos",1,0)
+Tomacorrientes_para_conectar_dispositivos_electronicos=rowSums(Tomacorrientes_para_conectar_dispositivos_electronicos, na.rm = TRUE)
+
+Techo_o_estructura_que_ofrezca_proteccion_contra_elementos=ifelse(Caracteristicas=="Techo o estructura que ofrezca protección contra la lluvia",1,0)
+Techo_o_estructura_que_ofrezca_proteccion_contra_elementos=rowSums(Techo_o_estructura_que_ofrezca_proteccion_contra_elementos, na.rm = TRUE)
+
+Seguridad=ifelse(Caracteristicas=="Sea segura" |Caracteristicas== "Seguridad" |Caracteristicas== "Policia.cerca",1,0)
+Seguridad=rowSums(Seguridad, na.rm = TRUE)
+
+Otros=ifelse(Caracteristicas=="Que sean más bonitos" |Caracteristicas== "Orinales." |Caracteristicas== "Señalización de parada claramente visible"|Caracteristicas=="Las agarraderas son peligrosas, para una mujer embarazada es todo mal, lo digo por experiencia. Una vez tuve que irme de pie estando embarazada, el bus repleto de personas, llovia, y las agarraderas para una embarazada son nada seguras, el chofer le valio"| Caracteristicas=="Que sea amplia"|Caracteristicas=="Horario en formato más grande" |Caracteristicas== "Algún botón con altavoz que mencione horarios e información importante para personas no videntes." |Caracteristicas== "Información sobre horarios"| Caracteristicas=="Indique con claridad horarios y teléfonos de emergencia",1,0)
+Otros=rowSums(Otros, na.rm = TRUE)
+Caracteristicas=data.frame(Asientos_o_bancos,Basureros_y__depositos_de_material_reciclable,Espacio_para_la_libre_circulacion,Iluminacion_adecuada,Seguridad,Techo_o_estructura_que_ofrezca_proteccion_contra_elementos,Tomacorrientes_para_conectar_dispositivos_electronicos,Zona_de_espera_limpia,Otros)
+```
+
+```{r}
+Informarse <- read_excel("C:base.xlsx", 
+    sheet = "Hoja2")
+
+Redes_sociales=ifelse(Informarse=="Por medio de redes sociales",1,0)
+Redes_sociales=rowSums(Redes_sociales, na.rm = TRUE)
+
+SMS=ifelse(Informarse=="Por medio de mensajes SMS",1,0)
+SMS=rowSums(SMS, na.rm = TRUE)
+
+Web=ifelse(Informarse=="Por medio de una página web"|Informarse=="Que minimo la página este actualizada"|Informarse=="Página web de locación en vivo"|Informarse=="Web en vivi",1,0)
+Web=rowSums(Web, na.rm = TRUE)
+
+Pantallas=ifelse(Informarse=="Por medio de pantallas informativas en las paradas",1,0)
+Pantallas=rowSums(Pantallas, na.rm = TRUE)
+
+Aplicacion=ifelse(Informarse=="Por medio de una aplicación para celular u otros dispositivos electrónicos",1,0)
+Aplicacion=rowSums(Aplicacion, na.rm = TRUE)
+
+Chat=ifelse(Informarse=="Por medio de chats de WhatsApp o Telegram",1,0)
+Chat=rowSums(Chat, na.rm = TRUE)
+
+Impreso=ifelse(Informarse=="Por medio de material impreso como mapas o letreros en las paradas",1,0)
+Impreso=rowSums(Impreso, na.rm = TRUE)
+
+Ninguna=ifelse(Informarse=="De ninguna forma",1,0)
+Ninguna=rowSums(Ninguna, na.rm = TRUE)
+
+Informarse=data.frame(Redes_sociales,SMS,Web,Pantallas,Aplicacion,Chat,Impreso,Ninguna)
+
+```
+
+```{r}
+Retroalimentacion <- read_excel("base.xlsx",
+sheet = "Hoja3")
+
+Correo=ifelse(Retroalimentacion=="Por correo electrónico",1,0)
+Correo=rowSums(Correo, na.rm = TRUE)
+
+Mensajeria=ifelse(Retroalimentacion=="Por WhatsApp u otro sistema de mensajería",1,0)
+Mensajeria=rowSums(Mensajeria, na.rm = TRUE)
+
+Telefonia=ifelse(Retroalimentacion=="Por medio de una central telefónica",1,0)
+Telefonia=rowSums(Telefonia, na.rm = TRUE)
+
+Formulario=ifelse(Retroalimentacion=="Por medio de un formulario web",1,0)
+Formulario=rowSums(Formulario, na.rm = TRUE)
+
+Buzon=ifelse(Retroalimentacion=="Por medio de un buzón físico de sugerencias",1,0)
+Buzon=rowSums(Buzon, na.rm = TRUE)
+
+App=ifelse(Retroalimentacion=="Aplicación para celulares"|Retroalimentacion=="Una app"|Retroalimentacion=="App para celulares"|Retroalimentacion=="Una aplicación para el cel sería buena idea"|Retroalimentacion=="Un formulario en una aplicación"|Retroalimentacion=="Un formulario en una aplicación",1,0)
+App=rowSums(App, na.rm = TRUE)
+
+Retroalimentacion=data.frame(Correo,Mensajeria,Telefonia,Formulario,Buzon,App)
+```
+
+```{r}
+base= read_excel("C:base.xlsx")
+names(base)=c("Frecuencia_uso","Cumple_horarios","Frecuencia_adecuada","Capacidad_suficiente","Paradas_bien_distribuidas","Paradas_suficientes","Accesible","Seguridad_bus","Seguridad_paradas","Limpieza_bus","Diseño_paradas","Atencion_personal","Evento_bus","Evento_paradas","Caracteristicas_paradas","Satisfaccion_servicio","Informacion","Comprension_funcionamiento","Informacion_necesidad","Aplicaciones_uso","Como_informarse","Retroalimentacion","Anos_ucr","Finca","Genero","Rol")
+```
+
+
+## MICE
+```{r}
+base2=data.frame(base[,-c(15,21,22)],Caracteristicas,Informarse,Retroalimentacion)
+md.pattern(base2, rotate.names = T)
+str(base2)
+base2$Anos_ucr=as.numeric(base2$Anos_ucr)
+base2$Finca=as.factor(base2$Finca)
+levels(base2$Finca)=c("Finca_1","Finca_2","Finca_3","Finca_1")
+base2$Frecuencia_uso=as.factor(base2$Frecuencia_uso)
+base2$Evento_bus=as.factor(base2$Evento_bus)
+base2$Evento_paradas=as.factor(base2$Evento_paradas)
+base2$Aplicaciones_uso=as.factor(base2$Aplicaciones_uso)
+base2$Genero=as.factor(base2$Genero)
+levels(base2$Genero)=c("Femenino","Masculino","NB_Otros","NB_Otros")
+base2$Rol=as.factor(base2$Rol)
+levels(base2$Rol)=c("Estudiante","Estudiante","Personal AyD","Personal AyD")
+levels(base2$Frecuencia_uso)=c("Ocasionalmente","Regularmente")
+
+```
+
+```{r}
+order_5 <- function(x) {
+x <- ordered(x, levels = c("1","2","3","4","5"))
+x
+}
+
+
+base2[c(2:12,15:18)] <- lapply(base2[c(2:12,15:18)], order_5)
+base2[c(24:46)] <- lapply(base2[c(24:46)], as.factor)
+levels(base2$Web)=c("0","1","1")
+
+base2$Anos_ucr=ifelse(base2$Anos_ucr<=7,base2$Anos_ucr,8)
+base2$Anos_ucr=as.ordered(base2$Anos_ucr)
+table(base2$Anos_ucr)
+levels(base2$Anos_ucr)
+
+```
+
+## Resultado MICE
+```{r}
+summary(base2)
+library(mice)
+imp=mice(base2,m=5,seed = 555)
+base3=complete(imp)
+```
+
+```{r}
+summary(base3)
+```
+## PCA
+```{r}
+basepca=base3[,-c(1,4,11,13:14,15,18:20,21:46)]
+```
+
+```{r}
+basepca <- lapply(basepca, as.numeric)
+basepca= data.frame(basepca)
+```
+
+```{r}
+pca1=prcomp(basepca)
+
+pca1$rotation
+summary(pca1) 
+pca1$sdev**2 
+```
+## ROTACION
+```{r}
+n=5
+pca.rot= GPFoblq(pca1$rotation[,1:n])
+summary(pca.rot)
+```
+## Cronbach
+```{r}
+library(ltm)
+cronbach.alpha(basepca[,1:2])
+cronbach.alpha(basepca[,3:4])
+cronbach.alpha(basepca[,6:9])
+cronbach.alpha(basepca[,10:11])
+
+```
+
+## SEM
+```{r}
+library(lavaan)
+```
+
+```{r}
+modelo= '
+frecuencia=~ NA*Frecuencia_adecuada+Cumple_horarios
+
+paradas=~ NA*Paradas_bien_distribuidas+Paradas_suficientes
+
+seguridad=~Seguridad_bus+Seguridad_paradas+Limpieza_bus+ Atencion_personal
+
+informacion=~NA*Informacion+Comprension_funcionamiento
+
+frecuencia~~1*frecuencia
+paradas~~1*paradas
+informacion~~1*informacion
+'
+fit01 <- sem(modelo, data = base3)
+summary(fit01, fit.measures = TRUE, standardized = TRUE, rsquare = TRUE)
+fit.windices <- c("cfi","tli","gfi","agfi","rmsea","srmr","wrmr")
+fitMeasures(fit01, fit.windices) 
+```
+
+```{r}
+base.num<- lapply(base3, as.numeric)
+base.num= data.frame(base.num)
+```
+
+```{r}
+modelo2= '
+frecuencia=~ NA*Frecuencia_adecuada+Cumple_horarios
+
+paradas=~ NA*Paradas_bien_distribuidas+Paradas_suficientes
+
+seguridad=~Seguridad_bus+Seguridad_paradas+Limpieza_bus+ Atencion_personal
+
+informacion=~NA*Informacion+Comprension_funcionamiento
+
+frecuencia~~1*frecuencia
+paradas~~1*paradas
+informacion~~1*informacion
+
+informacion~paradas
+frecuencia~ informacion+paradas
+Satisfaccion_servicio ~ frecuencia+paradas+seguridad+Accesible
+'
+
+fit02 <- sem(modelo2, data = base.num)
+summary(fit02, fit.measures = TRUE, standardized = TRUE, rsquare = TRUE)
+fit.windices <- c("cfi","tli","gfi","agfi","rmsea","srmr")
+chisq.df <- fitMeasures(fit02, fit.measures = "chisq")/fitMeasures(fit02, fit.measures = "df") 
+fitMeasures(fit02, fit.windices)
+chisq.df
+```
+## Parte nueva
+
+```{r}
+base.num$Finca2=ifelse(base.num$Finca=="2",1,0)
+base.num$Finca3=ifelse(base.num$Finca=="3",1,0)
+
+base.num$Masculino=ifelse(base.num$Genero=="2",1,0)
+base.num$NB_otro=ifelse(base.num$Genero=="3",1,0)
+```
+
+```{r}
+modelo3= '
+frecuencia=~ NA*Frecuencia_adecuada+Cumple_horarios
+
+paradas=~ NA*Paradas_bien_distribuidas+Paradas_suficientes
+
+seguridad=~Seguridad_bus+Seguridad_paradas+Limpieza_bus+ Atencion_personal
+
+informacion=~NA*Informacion+Comprension_funcionamiento
+
+frecuencia~~1*frecuencia
+paradas~~1*paradas
+informacion~~1*informacion
+
+## Regresion ##
+
+informacion~ paradas+Anos_ucr+Finca2
+frecuencia~ informacion+paradas+Finca2+Rol
+Satisfaccion_servicio ~ frecuencia+paradas+seguridad+Accesible
+
+'
+
+fit03 <- sem(modelo3, data = base.num)
+summary(fit03, fit.measures = TRUE, standardized = TRUE, rsquare = TRUE)
+fit.windices <- c("cfi","tli","gfi","agfi","rmsea","srmr")
+chisq.df <- fitMeasures(fit03, fit.measures = "chisq")/fitMeasures(fit03, fit.measures = "df") 
+fitMeasures(fit03, fit.windices)
+chisq.df
+```
+
+```{r}
+base3$ucr_anos=as.numeric(base3$Anos_ucr)
+base3$Finca2=as.numeric(ifelse(base3$Finca=="Finca_2",1,0))
+base3$Finca3=as.numeric(ifelse(base3$Finca=="Finca_3",1,0))
+
+base3$Masculino=as.numeric(ifelse(base3$Genero=="Masculino",1,0))
+base3$NB_otro=as.numeric(ifelse(base3$Genero=="NB_Otros",1,0))
+base3[c(23:46)]=lapply(base3[c(23:46)], as.numeric)
+```
+
+```{r}
+modelo4= '
+frecuencia=~ NA*Frecuencia_adecuada+Cumple_horarios
+
+paradas=~ NA*Paradas_bien_distribuidas+Paradas_suficientes
+
+seguridad=~Seguridad_bus+Seguridad_paradas+Limpieza_bus+ Atencion_personal
+
+informacion=~NA*Informacion+Comprension_funcionamiento
+
+frecuencia~~1*frecuencia
+paradas~~1*paradas
+informacion~~1*informacion
+
+## Regresion ##
+informacion~Finca3+Chat+Telefonia+Buzon
+
+seguridad~informacion+NB_otro
+frecuencia~informacion+Finca2+Masculino
+paradas~informacion+ucr_anos+Finca2+Masculino+Iluminacion_adecuada+Techo_o_estructura_que_ofrezca_proteccion_contra_elementos+Tomacorrientes_para_conectar_dispositivos_electronicos
+Satisfaccion_servicio~ frecuencia+seguridad+paradas
+
+
+'
+fit01 <- sem(modelo4, data = base3)
+summary(fit01, fit.measures = TRUE, standardized = TRUE, rsquare = TRUE)
+fit.windices <- c("cfi","tli","gfi","agfi","rmsea","srmr","wrmr")
+fitMeasures(fit01, fit.windices) 
+```
+
+
+```{r}
+modelo4= '
+frecuencia=~ NA*Frecuencia_adecuada+Cumple_horarios
+
+paradas=~ NA*Paradas_bien_distribuidas+Paradas_suficientes
+
+seguridad=~Seguridad_bus+Seguridad_paradas+Limpieza_bus+ Atencion_personal
+
+informacion=~NA*Informacion+Comprension_funcionamiento
+
+frecuencia~~1*frecuencia
+paradas~~1*paradas
+informacion~~1*informacion
+
+## Regresion ##
+
+seguridad~informacion
+frecuencia~informacion
+paradas~informacion
+Satisfaccion_servicio~ frecuencia+seguridad+paradas
+
+
+'
+fit01 <- sem(modelo4, data = base3)
+summary(fit01, fit.measures = TRUE, standardized = TRUE, rsquare = TRUE)
+fit.windices <- c("cfi","tli","gfi","agfi","rmsea","srmr","wrmr")
+fitMeasures(fit01, fit.windices) 
+```
+
+
+
+
+
+
+
+
+
+
+
+
